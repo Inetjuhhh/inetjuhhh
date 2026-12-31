@@ -12,7 +12,13 @@
             </div>
         </x-slot>
 
-        @if ($blogs->isEmpty() || $blogs->every(fn ($blog) => $blog->reads === 0 && $blog->likes === 0))
+        <x-filament::input.wrapper class="mb-4" prefix-icon="heroicon-m-magnifying-glass">
+            <x-filament::input type="search" wire:model.live.debounce.400ms="search" placeholder="Zoek een blog op titel, plek of reis" aria-label="Zoek een blog" />
+        </x-filament::input.wrapper>
+
+        @if ($search !== '' && $blogs->isEmpty())
+            <p class="py-6 text-center text-sm text-gray-500 dark:text-gray-400">Geen blog gevonden voor "{{ $search }}".</p>
+        @elseif ($search === '' && ($blogs->isEmpty() || $blogs->every(fn ($blog) => $blog->reads === 0 && $blog->likes === 0)))
             <p class="py-6 text-center text-sm text-gray-500 dark:text-gray-400">
                 {{ $by === 'rate' ? 'Nog geen blog met genoeg lezers (20) om dit uit te rekenen.' : 'Nog niets gelezen in deze periode.' }}
             </p>
@@ -35,7 +41,7 @@
                                 <td class="py-2.5 pe-2 text-gray-500">{{ $loop->iteration }}</td>
                                 <td class="py-2.5 pe-2">
                                     <a href="{{ \App\Filament\Pages\Statistics::getUrl(['blog' => $blog->id]) }}" class="font-medium text-gray-950 hover:text-primary-600 hover:underline dark:text-white dark:hover:text-primary-400">{{ $blog->title }}</a>
-                                    <div class="text-xs text-gray-500 dark:text-gray-400">{{ $blog->trip ?? 'Geen reis' }}</div>
+                                    <div class="text-xs text-gray-500 dark:text-gray-400">{{ collect([$blog->place, $blog->trip ?? 'Geen reis'])->filter()->join(' · ') }}</div>
                                 </td>
                                 <td class="px-2 py-2.5 text-end">{{ number_format($blog->reads, 0, ',', '.') }}</td>
                                 <td class="px-2 py-2.5 text-end">{{ $blog->likes }}</td>

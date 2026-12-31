@@ -57,10 +57,11 @@ class Statistics
             ->leftJoin('trips', 'trips.id', '=', 'blogs.trip_id')
             ->when(filled($search), fn ($q) => $q->where(fn ($q) => $q
                 ->where('blogs.title', 'like', '%' . $search . '%')
+                ->orWhere('blogs.location_name', 'like', '%' . $search . '%')
                 ->orWhere('trips.name', 'like', '%' . $search . '%')))
             ->when($tripId, fn ($q) => $q->where('blogs.trip_id', $tripId))
             ->get([
-                'blogs.id', 'blogs.title', 'blogs.slug', 'blogs.published_at', 'trips.name as trip',
+                'blogs.id', 'blogs.title', 'blogs.slug', 'blogs.published_at', 'blogs.location_name', 'trips.name as trip',
                 DB::raw('COALESCE(r.total, 0) as read_total'), DB::raw('COALESCE(l.total, 0) as like_total'), DB::raw('COALESCE(c.total, 0) as comment_total'),
             ])
             ->map(fn (Blog $blog) => (object) [
@@ -69,6 +70,7 @@ class Statistics
                 'slug' => $blog->slug,
                 'published_at' => $blog->published_at,
                 'trip' => $blog->trip,
+                'place' => static::place($blog->location_name),
                 'reads' => (int) $blog->read_total,
                 'likes' => (int) $blog->like_total,
                 'comments' => (int) $blog->comment_total,
@@ -84,6 +86,20 @@ class Statistics
         })->values();
 
         return $limit ? $rows->take($limit) : $rows;
+    }
+
+    /**
+     * "Cefalù, Italië" as the site shows it: "Italië – Cefalù".
+     */
+    private static function place(?string $location): ?string
+    {
+        $parts = array_values(array_filter(array_map('trim', explode(',', (string) $location))));
+
+        return match (count($parts)) {
+            0 => null,
+            1 => $parts[0],
+            default => array_pop($parts) . ' – ' . implode(', ', $parts),
+        };
     }
 
     /**

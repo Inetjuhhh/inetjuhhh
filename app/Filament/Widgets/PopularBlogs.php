@@ -25,19 +25,22 @@ class PopularBlogs extends Widget
     public string $by = 'reads';
 
     // Blogs shown; "Toon meer" adds the next ones
-    public const PER_PAGE = 5;
+    public const PER_PAGE = 10;
 
     public int $shown = self::PER_PAGE;
+
+    // Title, place or trip
+    public string $search = '';
 
     public function showMore(): void
     {
         $this->shown += 10;
     }
 
-    // Another order or period starts at the top five again
+    // Another order, period or search starts at the top ten again
     public function updated(string $property): void
     {
-        if (in_array($property, ['by', 'period'], true)) {
+        if (in_array($property, ['by', 'period', 'search'], true)) {
             $this->shown = self::PER_PAGE;
         }
     }
@@ -51,13 +54,9 @@ class PopularBlogs extends Widget
 
     protected function getViewData(): array
     {
-        // Only blogs with something to rank on: read, liked, or enough readers for a rate
-        $blogs = Statistics::blogs($this->period, $this->by)
-            ->filter(fn ($blog) => match ($this->by) {
-                'rate' => $blog->rate !== null,
-                'likes' => $blog->likes > 0,
-                default => $blog->reads > 0,
-            })
+        // All blogs in order, the best first; "Likes per 100" only for blogs with enough readers
+        $blogs = Statistics::blogs($this->period, $this->by, search: trim($this->search))
+            ->filter(fn ($blog) => $this->by !== 'rate' || $blog->rate !== null)
             ->values();
 
         return ['blogs' => $blogs->take($this->shown), 'total' => $blogs->count()];

@@ -155,14 +155,14 @@ it('shows more popular blogs on the dashboard on request', function () {
     foreach (range(1, 12) as $i) {
         statsReads(statsBlog("Extra blog {$i}"), $i);
     }
-    // Never read in this period: not in the ranking
+    // Never read in this period: last in the ranking
     statsBlog('Niet gelezen');
 
     Livewire::test(PopularBlogs::class)
-        ->assertSee('5 van 15 blogs')->assertSee('Toon meer')
-        ->call('showMore')->assertSee('15 van 15 blogs')->assertDontSee('Toon meer')->assertDontSee('Niet gelezen')
-        // Another order starts at the top five again
-        ->set('by', 'likes')->assertSet('shown', 5)->assertSee('2 van 2 blogs');
+        ->assertSee('10 van 16 blogs')->assertSee('Toon meer')->assertDontSee('Niet gelezen')
+        ->call('showMore')->assertSee('16 van 16 blogs')->assertDontSee('Toon meer')->assertSee('Niet gelezen')
+        // Another order starts at the top ten again
+        ->set('by', 'likes')->assertSet('shown', 10);
 });
 
 it('lists all countries and cities, the first ones open', function () {
@@ -175,4 +175,16 @@ it('lists all countries and cities, the first ones open', function () {
 
     Livewire::test(ReaderCountries::class)
         ->assertSee(['van 12 landen', 'Toon meer landen', 'Stad FI', 'Toon meer plaatsen', 'Dorp 9']);
+});
+
+it('finds any blog on the dashboard by title, place or trip', function () {
+    $this->andes->update(['location_name' => 'Chivay, Peru']);
+    statsBlog('Nooit gelezen verhaal')->update(['location_name' => 'Cefalù, Italië']);
+
+    Livewire::test(PopularBlogs::class)
+        // Also blogs without reads, found on their place
+        ->set('search', 'cefal')->assertSee(['Nooit gelezen verhaal', 'Italië – Cefalù'])->assertDontSee('Toscaanse hemel')
+        ->set('search', 'chivay')->assertSee(['Condors in de Colca', 'Peru – Chivay'])
+        ->set('search', 'italië 2026')->assertSee(['Toscaanse hemel', 'Rome in een dag'])->assertDontSee('Condors in de Colca')
+        ->set('search', 'bestaat niet')->assertSee('Geen blog gevonden voor "bestaat niet"', false);
 });

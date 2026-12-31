@@ -6,7 +6,7 @@
         <x-filament::section>
             <div class="mb-4 flex flex-wrap gap-3">
                 <x-filament::input.wrapper class="min-w-0 flex-1" prefix-icon="heroicon-m-magnifying-glass">
-                    <x-filament::input type="search" wire:model.live.debounce.400ms="search" placeholder="Zoek een blog op titel of reis" aria-label="Zoek een blog" />
+                    <x-filament::input type="search" wire:model.live.debounce.400ms="search" placeholder="Zoek een blog op titel, plek of reis" aria-label="Zoek een blog" />
                 </x-filament::input.wrapper>
                 <x-filament::input.wrapper class="w-full sm:w-56">
                     <x-filament::input.select wire:model.live="trip" aria-label="Reis">
@@ -42,7 +42,7 @@
                                     <td class="py-2.5 pe-2">
                                         <a href="{{ \App\Filament\Pages\Statistics::getUrl(['blog' => $row->id]) }}" class="font-medium text-gray-950 hover:text-primary-600 hover:underline dark:text-white dark:hover:text-primary-400">{{ $row->title }}</a>
                                         <div class="text-xs text-gray-500 dark:text-gray-400">
-                                            {{ $row->trip ?? 'Geen reis' }}@if ($row->published_at) · {{ \Illuminate\Support\Carbon::parse($row->published_at)->translatedFormat('j M Y') }}@endif
+                                            {{ collect([$row->place, $row->trip ?? 'Geen reis'])->filter()->join(' · ') }}@if ($row->published_at) · {{ \Illuminate\Support\Carbon::parse($row->published_at)->translatedFormat('j M Y') }}@endif
                                         </div>
                                     </td>
                                     <td class="px-2 py-2.5 text-end">{{ $nl($row->reads) }}</td>
